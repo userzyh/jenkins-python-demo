@@ -15,19 +15,45 @@ pipeline {
             steps {
                 echo '===== 检查运行环境 ====='
                 sh 'python3 --version'
+                sh 'python3 -m pip --version'
                 sh 'git --version'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                echo '===== 检查并安装 Python 依赖 ====='
+                sh '''
+                    if [ -f requirements.txt ]; then
+                        python3 -m pip install --user -r requirements.txt
+                    else
+                        echo "未发现 requirements.txt，跳过依赖安装"
+                    fi
+                '''
             }
         }
 
         stage('Unit Tests') {
             steps {
                 echo '===== 执行 Python 单元测试 ====='
-                sh 'python3 -m unittest -v'
+                sh '''
+                    set +e
+                    python3 -m unittest discover -v > unittest.log 2>&1
+                    TEST_STATUS=$?
+                    cat unittest.log
+                    exit $TEST_STATUS
+                '''
             }
         }
     }
 
     post {
+        always {
+            echo '===== 保存测试日志 ====='
+            archiveArtifacts artifacts: 'unittest.log',
+                             allowEmptyArchive: true
+        }
+
         success {
             echo 'Python 自动化测试全部通过！'
         }
