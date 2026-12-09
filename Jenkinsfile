@@ -4,13 +4,6 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
-            steps {
-                echo '===== 拉取 GitHub 代码 ====='
-                checkout scm
-            }
-        }
-
         stage('Environment') {
             steps {
                 echo '===== 检查运行环境 ====='
@@ -21,16 +14,21 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                echo '===== 检查并安装 Python 依赖 ====='
+                echo '===== 创建 Python 虚拟环境 ====='
+
                 sh '''
+                    set -eu
+
+                    python3 -m venv .venv
+
                     if [ -f requirements.txt ]; then
-                        echo "发现 requirements.txt"
-                        python3 -m pip --version
-                        python3 -m pip install --user -r requirements.txt
+                        echo "发现 requirements.txt，开始安装依赖"
+                        .venv/bin/python -m pip install -r requirements.txt
                     else
-                        echo "未发现 requirements.txt"
-                        echo "当前项目无需安装第三方依赖"
+                        echo "未发现 requirements.txt，跳过依赖安装"
                     fi
+
+                    .venv/bin/python -m pip --version
                 '''
             }
         }
@@ -38,24 +36,13 @@ pipeline {
         stage('Unit Tests') {
             steps {
                 echo '===== 执行 Python 单元测试 ====='
-                sh '''
-                    set +e
-                    python3 -m unittest discover -v > unittest.log 2>&1
-                    TEST_STATUS=$?
-                    cat unittest.log
-                    exit $TEST_STATUS
-                '''
+
+                sh '.venv/bin/python -m unittest discover -s . -p "test*.py" -v'
             }
         }
     }
 
     post {
-        always {
-            echo '===== 保存测试日志 ====='
-            archiveArtifacts artifacts: 'unittest.log',
-                             allowEmptyArchive: true
-        }
-
         success {
             echo 'Python 自动化测试全部通过！'
         }
