@@ -15,7 +15,6 @@ pipeline {
             steps {
                 echo '===== 检查运行环境 ====='
                 sh 'python3 --version'
-                sh 'python3 -m pip --version'
                 sh 'git --version'
             }
         }
@@ -25,9 +24,12 @@ pipeline {
                 echo '===== 检查并安装 Python 依赖 ====='
                 sh '''
                     if [ -f requirements.txt ]; then
+                        echo "发现 requirements.txt"
+                        python3 -m pip --version
                         python3 -m pip install --user -r requirements.txt
                     else
-                        echo "未发现 requirements.txt，跳过依赖安装"
+                        echo "未发现 requirements.txt"
+                        echo "当前项目无需安装第三方依赖"
                     fi
                 '''
             }
